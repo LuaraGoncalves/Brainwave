@@ -5,6 +5,7 @@ from app.db.base import Base
 
 class DataConnection(Base):
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("usuario.id"), nullable=False)
     name = Column(String, unique=True, nullable=False)
     engine = Column(String, nullable=False, default="postgresql")
     host = Column(String, nullable=False, default="localhost")
@@ -27,6 +28,7 @@ class SavedAnalysis(Base):
 
 class InsightAlert(Base):
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("usuario.id"), nullable=False)
     title = Column(String, nullable=False)
     metric = Column(String, nullable=False)
     operator = Column(String, nullable=False)

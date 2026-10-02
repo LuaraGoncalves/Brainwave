@@ -12,10 +12,10 @@ import {
   listChatHistory,
   listChatMessages,
   saveAnalysis,
+  listSavedAnalyses,
   exportReportUrl,
   updateAlertStatus,
   logout,
-  loginDemo,
   uploadSalesCsv,
   type AlertInfo,
   type AnalysisResponse,
@@ -111,7 +111,6 @@ function formatCurrency(value: number) {
 
 async function bootstrap() {
   try {
-    await loginDemo()
     await refreshData()
     const history = await listChatHistory()
     const firstChat = history[0]
@@ -141,18 +140,20 @@ async function bootstrap() {
 
 async function refreshData() {
   try {
-    const [datasetList, sample, overviewData, alertList, reportList] = await Promise.all([
+    const [datasetList, sample, overviewData, alertList, reportList, savedList] = await Promise.all([
       listDatasets(),
       getSalesSample(),
       getOverview(),
       listAlerts(),
       listReports(),
+      listSavedAnalyses(),
     ])
     datasets.value = datasetList
     sampleRows.value = sample
     overview.value = overviewData
     alerts.value = alertList
     reports.value = reportList
+    savedAnalyses.value = savedList
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Nao foi possivel carregar os dados.'
   }
@@ -437,6 +438,20 @@ onMounted(bootstrap)
               </div>
               <span>{{ dataset.source }}</span>
             </article>
+          </div>
+        </section>
+
+        <section class="glass-card">
+          <div class="relative z-10">
+            <p class="section-kicker">Análises salvas</p>
+            <h3 class="section-title">Histórico reutilizável</h3>
+            <div class="mt-4 space-y-3">
+              <article v-for="analysis in savedAnalyses.slice(0, 5)" :key="analysis.id" class="report-card">
+                <strong>{{ analysis.title }}</strong>
+                <span>{{ analysis.question }}</span>
+              </article>
+              <p v-if="!savedAnalyses.length" class="empty-state">Salve uma análise para encontrá-la aqui.</p>
+            </div>
           </div>
         </section>
 

@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import ChatDashboard from './components/ChatDashboard.vue'
+import AuthView from './components/AuthView.vue'
+
+const authenticated = ref(Boolean(localStorage.getItem('brainwave_token')))
 </script>
 
 <template>
@@ -14,7 +18,7 @@ import ChatDashboard from './components/ChatDashboard.vue'
         <a href="#datasets" class="nav-pill">Datasets</a>
         <a href="#insights" class="nav-pill">Insights</a>
       </div>
-      <a href="#chat" class="btn-primary">Consultar dados</a>
+      <a v-if="authenticated" href="#chat" class="btn-primary">Consultar dados</a>
     </nav>
 
     <main class="mx-auto max-w-[1440px] px-5 pb-10 md:px-10">
@@ -28,7 +32,8 @@ import ChatDashboard from './components/ChatDashboard.vue'
         </p>
       </div>
 
-      <div id="dashboard"><ChatDashboard /></div>
+      <AuthView v-if="!authenticated" @authenticated="authenticated = true" />
+      <div v-else id="dashboard"><ChatDashboard /></div>
     </main>
   </div>
 </template>

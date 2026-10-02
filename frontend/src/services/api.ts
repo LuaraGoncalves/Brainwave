@@ -85,10 +85,19 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return response.json()
 }
 
-export async function loginDemo() {
+export async function login(email: string, password: string) {
   const data = await request<{ access_token: string }>('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email: 'analyst@brainwave.bi', password: 'analyst123' }),
+    body: JSON.stringify({ email, password }),
+  })
+  localStorage.setItem('brainwave_token', data.access_token)
+  return data
+}
+
+export async function register(email: string, password: string) {
+  const data = await request<{ access_token: string }>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
   })
   localStorage.setItem('brainwave_token', data.access_token)
   return data
