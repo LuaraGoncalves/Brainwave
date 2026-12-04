@@ -1,4 +1,23 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+const API_URL = import.meta.env.VITE_API_URL || '/api/v1'
+const TOKEN_KEY = 'brainwave_token'
+
+export const SESSION_EXPIRED_EVENT = 'brainwave:session-expired'
+
+export function hasToken() {
+  return Boolean(localStorage.getItem(TOKEN_KEY))
+}
+
+function authHeaders(): Record<string, string> {
+  const token = localStorage.getItem(TOKEN_KEY)
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+function handleUnauthorized(response: Response) {
+  if (response.status === 401 && hasToken()) {
+    localStorage.removeItem(TOKEN_KEY)
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+  }
+}
 
 export type ChartPayload = {
   type: string
@@ -70,19 +89,40 @@ export type MessageInfo = { id: number; role: string; content: string; sql?: str
 export type SavedAnalysisInfo = { id: number; title: string; question: string; sql: string; chart: ChartPayload | null; insights: string[]; created_at: string }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = localStorage.getItem('brainwave_token')
   const headers = new Headers(options.headers)
   if (!(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
-  if (token) headers.set('Authorization', `Bearer ${token}`)
+  for (const [key, value] of Object.entries(authHeaders())) headers.set(key, value)
 
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers })
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}${path}`, { ...options, headers })
+  } catch {
+    throw new Error('Não foi possível conectar à API. Verifique se o backend está rodando.')
+  }
   if (!response.ok) {
+    handleUnauthorized(response)
     const error = await response.json().catch(() => ({ detail: 'Erro inesperado' }))
-    throw new Error(error.detail || 'Erro inesperado')
+    const detail = Array.isArray(error.detail) ? error.detail[0]?.msg : error.detail
+    throw new Error(detail || 'Erro inesperado')
   }
   return response.json()
+}
+
+export async function downloadFile(url: string, filename: string) {
+  const response = await fetch(url, { headers: authHeaders() })
+  if (!response.ok) {
+    handleUnauthorized(response)
+    throw new Error('Não foi possível baixar o arquivo.')
+  }
+  const blob = await response.blob()
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 0)
 }
 
 export async function login(email: string, password: string) {
@@ -90,7 +130,7 @@ export async function login(email: string, password: string) {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   })
-  localStorage.setItem('brainwave_token', data.access_token)
+  localStorage.setItem(TOKEN_KEY, data.access_token)
   return data
 }
 
@@ -99,7 +139,7 @@ export async function register(email: string, password: string) {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   })
-  localStorage.setItem('brainwave_token', data.access_token)
+  localStorage.setItem(TOKEN_KEY, data.access_token)
   return data
 }
 
@@ -175,5 +215,5 @@ export function exportUrl() {
 }
 
 export function logout() {
-  localStorage.removeItem('brainwave_token')
+  localStorage.removeItem(TOKEN_KEY)
 }
