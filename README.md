@@ -1,59 +1,106 @@
 # Brainwave BI Assistant
 
-O Brainwave e um AI Data Analyst Dashboard para portifolio. A ideia e simples: a pessoa pergunta em portugues, o backend transforma a pergunta em uma consulta SQL segura, executa em um dataset de vendas, e o frontend mostra resposta, tabela, grafico, SQL gerado e insights.
+Dashboard de BI conversacional: você pergunta em português, o backend transforma a pergunta em uma consulta SQL de leitura, executa no dataset de vendas e o frontend devolve resposta, gráfico, tabela, SQL gerado e insights.
 
-## Implementado
+## Funcionalidades
 
-- API FastAPI com Swagger em `/docs`.
-- Login com token JWT simples.
-- Dataset de vendas carregado por CSV em `backend/app/data/sales.csv`.
-- Perguntas em portugues convertidas para SQL por regras controladas.
-- Bloqueio de comandos perigosos: `DELETE`, `UPDATE`, `DROP`, `ALTER`, `TRUNCATE`, entre outros.
-- Historico de chats e mensagens.
-- Listagem de datasets.
-- Amostra dos dados no dashboard.
-- Exportacao CSV.
-- Frontend Vue com grafico real em SVG, tabela de resultados, SQL e insights.
-- Testes com Pytest para health check, seguranca SQL, analise e dataset.
+**Análise conversacional**
+- Perguntas em português convertidas em SQL por regras controladas.
+- Validação de segurança: só `SELECT` é executado. `INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE`, `CREATE`, `GRANT` e `REVOKE` são bloqueados.
+- Resultado em abas (gráfico, tabela e SQL), com opção de copiar a consulta.
+- Histórico de conversas e mensagens por usuário.
+
+**Dashboard**
+- Indicadores de receita total, pedidos, ticket médio e região líder, com tendência mensal.
+- Gráficos em SVG com eixos, grade, rótulos e tooltip.
+- Receita por região ou por categoria.
+- Alertas de monitoramento com severidade e status.
+- Análises salvas, que podem ser executadas de novo com um clique.
+- Relatórios executivos com exportação em CSV.
+
+**Dados**
+- Importação de CSV de vendas (clique ou arraste e solte), substituindo a base atual.
+- Amostra das últimas vendas e exportação do dataset em CSV.
+
+**Conta e segurança**
+- Cadastro e login com token JWT. A sessão expirada leva de volta ao login.
+- Dados de análise isolados por usuário.
 
 ## Stack
 
-- Backend: FastAPI, SQLAlchemy, PostgreSQL, Pytest.
-- Frontend: Vue 3, Vite, TypeScript, Tailwind.
-- Infraestrutura: Docker Compose, GitHub Actions.
+| Camada | Tecnologias |
+| --- | --- |
+| Backend | Python, FastAPI, SQLAlchemy, Alembic, PostgreSQL, Pytest |
+| Frontend | Vue 3, TypeScript, Vite, Tailwind CSS |
+| Infraestrutura | Docker Compose, Nginx, GitHub Actions |
 
-## Como Rodar Com Docker
-
-```bash
-docker-compose up -d --build
-```
-
-Acesse:
-
-- Frontend: `http://localhost:8080`
-- API: `http://localhost:8000`
-- Swagger: `http://localhost:8000/docs`
-
-Usuarios de demonstracao:
+## Estrutura
 
 ```text
-analyst@brainwave.bi / analyst123
-admin@brainwave.bi / admin123
+backend/
+  app/
+    api/           rotas da API (auth, chat, analytics, datasets, alerts, reports...)
+    services/      regras de negócio e geração de SQL
+    models/        modelos SQLAlchemy
+    schemas/       schemas Pydantic
+    db/            sessão e dados de demonstração
+    data/sales.csv dataset de vendas inicial
+  alembic/         migrações
+  tests/           testes da API
+frontend/
+  src/
+    components/    AuthView, ChatDashboard, AnalyticsChart
+    services/      cliente da API
+    utils/         formatação de moeda, números e datas
+scripts/           certificado HTTPS local
 ```
 
-## Como Rodar Localmente
+## Como rodar com Docker
 
-Backend:
+1. Copie o arquivo de variáveis de ambiente e ajuste os valores:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Suba os serviços:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. Acesse:
+
+   - Aplicação: http://localhost:8080
+   - API: http://localhost:8000
+   - Documentação da API (Swagger): http://localhost:8000/docs
+
+O serviço `alembic` aplica as migrações antes de o backend iniciar.
+
+### HTTPS local (opcional)
+
+```powershell
+./scripts/generate-local-cert.ps1
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+```
+
+A aplicação fica disponível em https://localhost:8443.
+
+## Como rodar localmente
+
+**Backend**
 
 ```bash
 cd backend
 python -m venv venv
-venv\Scripts\activate
+venv\Scripts\activate        # Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Frontend:
+Por padrão o backend usa PostgreSQL. Para testar sem banco, defina `DATABASE_URL=sqlite:///./brainwave.db` antes de iniciar.
+
+**Frontend**
 
 ```bash
 cd frontend
@@ -61,51 +108,65 @@ npm install
 npm run dev
 ```
 
-## Perguntas De Exemplo
+O Vite encaminha as chamadas de `/api` para `http://localhost:8000`. Para apontar para outro backend, use `VITE_API_PROXY` (desenvolvimento) ou `VITE_API_URL` (build).
+
+## Usuários de demonstração
+
+Com `SEED_DEMO_DATA=true`, o backend cria estes usuários:
+
+```text
+analyst@brainwave.bi / analyst123
+admin@brainwave.bi   / admin123
+```
+
+Também é possível criar uma conta nova pela tela de login.
+
+## Variáveis de ambiente
+
+| Variável | Descrição |
+| --- | --- |
+| `POSTGRES_SERVER`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Conexão com o PostgreSQL |
+| `DATABASE_URL` | URL completa do banco (substitui as variáveis acima) |
+| `SECRET_KEY` | Chave de assinatura dos tokens JWT |
+| `SEED_DEMO_DATA` | Cria usuários e dados de demonstração na inicialização |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | Reservadas para a futura geração de SQL com LLM |
+
+## Perguntas de exemplo
 
 - Qual produto vendeu mais?
-- Mostre o faturamento por regiao.
+- Mostre o faturamento por região.
 - Como foi o faturamento mensal?
 - Qual categoria teve maior receita?
-- Mostre o ticket medio por categoria.
+- Mostre o ticket médio por categoria.
 
-## Principais Endpoints
+## Endpoints
 
-- `POST /api/v1/auth/login`
-- `GET /api/v1/system/health`
-- `GET /api/v1/system/readiness`
-- `GET /api/v1/system/modules`
-- `POST /api/v1/chat/ask`
-- `GET /api/v1/chat/history`
-- `GET /api/v1/analytics/overview`
-- `GET /api/v1/analytics/connections`
-- `POST /api/v1/analytics/connections`
-- `GET /api/v1/analytics/saved`
-- `POST /api/v1/analytics/saved`
-- `GET /api/v1/alerts`
-- `POST /api/v1/alerts`
-- `POST /api/v1/reports`
-- `GET /api/v1/reports`
-- `GET /api/v1/reports/{report_id}/export`
-- `GET /api/v1/datasets`
-- `GET /api/v1/datasets/sales/sample`
-- `GET /api/v1/datasets/sales/export`
-- `POST /api/v1/query/sql`
+Todos os endpoints ficam sob `/api/v1`. A documentação completa está no Swagger.
 
-## Modulos Do Backend
+| Módulo | Endpoints |
+| --- | --- |
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
+| Sistema | `GET /system/health`, `GET /system/readiness`, `GET /system/modules` |
+| Chat | `POST /chat/ask`, `GET /chat/history`, `GET /chat/{chat_id}/messages` |
+| Analytics | `GET /analytics/overview`, `GET/POST /analytics/connections`, `GET/POST /analytics/saved`, `DELETE /analytics/saved/{id}` |
+| Datasets | `GET /datasets`, `GET /datasets/sales/sample`, `POST /datasets/sales/upload`, `GET /datasets/sales/export` |
+| Alertas | `GET/POST /alerts`, `PATCH /alerts/{id}/status`, `DELETE /alerts/{id}` |
+| Relatórios | `GET/POST /reports`, `GET /reports/{id}`, `GET /reports/{id}/export` |
+| Documentos | `GET /documents/data-dictionary`, `GET /documents/system-map`, `POST /documents/embedding-preview` |
+| Query | `POST /query/sql` (somente `SELECT`) |
 
-- Auth: cadastro, login, token e usuario atual.
-- Chat: pergunta em portugues, SQL seguro, resposta, tabela, grafico e historico.
-- Analytics: overview executivo, conexoes de dados e analises salvas.
-- Datasets: catalogo, amostra, upload CSV com substituicao da base e exportacao.
-- Documents: dicionario de dados, mapa do sistema e preview simples de embedding.
-- Alerts: regras simples de monitoramento para receita e pedidos.
-- Reports: geracao, listagem, detalhe e exportacao CSV de relatorios.
-- Query: execucao controlada de `SELECT`.
+## Testes
+
+```bash
+cd backend
+pytest -v
+```
+
+Os testes cobrem health check, segurança do SQL, análises e datasets. O GitHub Actions roda a suíte contra PostgreSQL a cada push e pull request na `main`.
 
 ## Roadmap
 
-- Trocar o tradutor por regras por Text-to-SQL com LLM, mantendo o validador de SQL seguro.
-- Adicionar permissao por usuario e datasets privados.
-- Gerar relatorios PDF.
-- Publicar uma demo online e colocar GIF do fluxo no README.
+- Geração de SQL com LLM, mantendo o validador de consultas seguras.
+- Permissões por usuário e datasets privados.
+- Relatórios em PDF.
+- Demo online.
