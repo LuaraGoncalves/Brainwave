@@ -56,7 +56,10 @@ def ask(
         db.commit()
         db.refresh(chat)
 
-    analysis = analyze_question(db, payload.question)
+    try:
+        analysis = analyze_question(db, payload.question)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     db.add(Message(chat_id=chat.id, role="user", content=payload.question))
     db.add(
         Message(

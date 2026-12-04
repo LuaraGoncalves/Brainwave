@@ -17,7 +17,8 @@ export default {
         'brain-gold-soft': '#7b6336',
       },
       fontFamily: {
-        display: ['Georgia', 'serif'],
+        display: ['Fraunces', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       backgroundImage: {

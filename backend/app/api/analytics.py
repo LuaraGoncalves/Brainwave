@@ -30,7 +30,7 @@ def list_connections(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    return db.query(DataConnection).order_by(DataConnection.created_at.desc()).all()
+    return db.query(DataConnection).filter(DataConnection.user_id == current_user.id).order_by(DataConnection.created_at.desc()).all()
 
 
 @router.post("/connections", response_model=DataConnectionRead)
@@ -39,10 +39,10 @@ def create_connection(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    existing = db.query(DataConnection).filter(DataConnection.name == payload.name).first()
+    existing = db.query(DataConnection).filter(DataConnection.name == payload.name, DataConnection.user_id == current_user.id).first()
     if existing:
         raise HTTPException(status_code=400, detail="Conexao com esse nome ja existe")
-    connection = DataConnection(**payload.model_dump(), status="active")
+    connection = DataConnection(**payload.model_dump(), user_id=current_user.id, status="active")
     db.add(connection)
     db.commit()
     db.refresh(connection)

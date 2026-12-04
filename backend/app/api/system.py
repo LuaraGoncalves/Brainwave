@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -19,8 +19,11 @@ def health():
 
 @router.get("/readiness")
 def readiness(db: Session = Depends(get_db)):
-    db.execute(text("SELECT 1"))
-    return {"status": "ready", "database": "connected"}
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ready", "database": "connected"}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Banco de dados indisponivel") from exc
 
 
 @router.get("/modules")

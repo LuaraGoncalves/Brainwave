@@ -1,6 +1,7 @@
 import os
 
-os.environ["DATABASE_URL"] = "sqlite://"
+if not os.getenv("DATABASE_URL"):
+    os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["SECRET_KEY"] = "test-secret"
 
 from fastapi.testclient import TestClient
@@ -69,6 +70,16 @@ def test_chat_analysis_returns_table_chart_and_sql():
     assert payload["insights"]
 
 
+def test_chat_rejects_unsupported_question():
+    response = client.post(
+        "/api/v1/chat/ask",
+        json={"question": "Quantos clientes cancelaram?"},
+        headers=auth_headers(),
+    )
+    assert response.status_code == 400
+    assert "nao reconheco" in response.json()["detail"]
+
+
 def test_dataset_sample_has_seeded_sales():
     response = client.get("/api/v1/datasets/sales/sample", headers=auth_headers())
     assert response.status_code == 200
@@ -92,6 +103,21 @@ def test_sales_csv_upload_replaces_dataset_rows():
     sample = client.get("/api/v1/datasets/sales/sample", headers=auth_headers())
     assert sample.status_code == 200
     assert len(sample.json()) == 2
+
+
+def test_sales_csv_upload_rejects_invalid_values():
+    response = client.post(
+        "/api/v1/datasets/sales/upload?replace=true",
+        headers=auth_headers(),
+        files={
+            "file": (
+                "invalid.csv",
+                "order_date,region,category,product,quantity,unit_price\n2026-07-01,Sul,Software,Plano,abc,100",
+                "text/csv",
+            )
+        },
+    )
+    assert response.status_code == 400
 
 
 def test_analytics_overview_returns_business_metrics():

@@ -17,7 +17,7 @@ def list_alerts(
     current_user: Usuario = Depends(get_current_user),
 ):
     refresh_alert_values(db)
-    return db.query(InsightAlert).order_by(InsightAlert.created_at.desc()).all()
+    return db.query(InsightAlert).filter(InsightAlert.user_id == current_user.id).order_by(InsightAlert.created_at.desc()).all()
 
 
 @router.post("", response_model=AlertRead)
@@ -31,7 +31,7 @@ def create_alert(
     if payload.operator not in {">", "<"}:
         raise HTTPException(status_code=400, detail="Operadores permitidos: > ou <")
 
-    alert = InsightAlert(**payload.model_dump())
+    alert = InsightAlert(**payload.model_dump(), user_id=current_user.id)
     db.add(alert)
     db.commit()
     refresh_alert_values(db)
@@ -46,7 +46,7 @@ def update_alert_status(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    alert = db.query(InsightAlert).filter(InsightAlert.id == alert_id).first()
+    alert = db.query(InsightAlert).filter(InsightAlert.id == alert_id, InsightAlert.user_id == current_user.id).first()
     if alert is None:
         raise HTTPException(status_code=404, detail="Alerta nao encontrado")
     if payload.status not in {"open", "watching", "resolved"}:
@@ -63,7 +63,7 @@ def delete_alert(
     db: Session = Depends(get_db),
     current_user: Usuario = Depends(get_current_user),
 ):
-    alert = db.query(InsightAlert).filter(InsightAlert.id == alert_id).first()
+    alert = db.query(InsightAlert).filter(InsightAlert.id == alert_id, InsightAlert.user_id == current_user.id).first()
     if alert is None:
         raise HTTPException(status_code=404, detail="Alerta nao encontrado")
     db.delete(alert)

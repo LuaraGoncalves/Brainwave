@@ -38,6 +38,9 @@ def is_safe_select(sql: str) -> bool:
 def build_analysis_plan(question: str) -> AnalysisPlan:
     normalized = question.lower()
 
+    if not normalized.strip():
+        raise ValueError("Digite uma pergunta para analisar os dados.")
+
     if "produto" in normalized and any(term in normalized for term in ["mais", "maior", "top"]):
         return AnalysisPlan(
             sql=(
@@ -93,15 +96,7 @@ def build_analysis_plan(question: str) -> AnalysisPlan:
             chart_title="Ticket medio por categoria",
         )
 
-    return AnalysisPlan(
-        sql=(
-            "SELECT strftime('%Y-%m', order_date) AS label, SUM(revenue) AS value "
-            "FROM salerecord GROUP BY label ORDER BY label"
-        ),
-        answer_template="Montei uma visao geral de faturamento para comecar a analise.",
-        chart_type="line",
-        chart_title="Visao geral de faturamento",
-    )
+    raise ValueError("Ainda nao reconheco esse tipo de pergunta. Tente perguntar por produto, regiao, categoria, mes ou ticket medio.")
 
 
 def adapt_sql_for_database(sql: str, dialect_name: str) -> str:
@@ -150,6 +145,11 @@ def build_insights(rows: list[dict[str, Any]]) -> list[str]:
 
 def analyze_question(db: Session, question: str) -> dict[str, Any]:
     plan = build_analysis_plan(question)
+    try:
+        from app.services.openai_service import generate_analysis_plan
+        plan = generate_analysis_plan(question) or plan
+    except Exception:
+        pass
     columns, rows = execute_safe_query(db, plan.sql)
     chart = build_chart(rows, plan.chart_type, plan.chart_title)
     return {

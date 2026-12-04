@@ -27,9 +27,10 @@ async def startup():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
-        seed_usuarios(db)
-        seed_sales_dataset(db)
-        seed_analytics_setup(db)
+        if settings.SEED_DEMO_DATA:
+            seed_usuarios(db)
+            seed_sales_dataset(db)
+            seed_analytics_setup(db)
     finally:
         db.close()
     logger.info("API iniciada com sucesso")
